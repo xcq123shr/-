@@ -1,0 +1,1457 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>任务管理系统</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Microsoft YaHei", sans-serif;
+            background: #f8f5f2;
+            color: #222525;
+            min-height: 100vh;
+        }
+    
+        /* 登录页面 */
+        .login-page {
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 200px;
+            background: #f8f5f2;
+        }
+    
+        .login-page.hidden {
+            display: none;
+        }
+    
+        .container {
+            background: #fffffe;
+            border-radius: 20px;
+            box-shadow: 0 8px 32px rgba(35,35,35,0.12), 0 2px 8px rgba(35,35,35,0.08);
+            width: 100%;
+            max-width: 600px;
+            overflow: hidden;
+            backdrop-filter: blur(10px);
+            border: 2px solid #232323;
+        }
+
+        .login-container {
+            padding: 60px;
+            text-align: center;
+        }
+    
+        .login-container h1 {
+            color: #232323;
+            font-size: 2.5em;
+            margin-bottom: 40px;
+        }
+    
+        .login-form {
+            max-width: 400px;
+            margin: 0 auto;
+        }
+    
+        .form-group {
+            margin-bottom: 25px;
+            text-align: left;
+        }
+    
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #232323;
+            font-weight: 500;
+        }
+    
+        .form-group select,
+        .form-group input {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #232323;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: all 0.3s;
+            font-family: inherit;
+            background: #fffffe;
+            color: #232323;
+        }
+    
+        .form-group select:focus,
+        .form-group input:focus {
+            outline: none;
+            border-color: #078080;
+            box-shadow: 0 0 0 3px rgba(7,128,128,0.1);
+        }
+    
+        .btn {
+            background: #078080;
+            color: #232323;
+            border: none;
+            padding: 14px 40px;
+            font-size: 16px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: 600;
+        }
+    
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(7,128,128,0.3);
+            background: #067070;
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+    
+        /* 主界面 */
+        .main-page {
+            display: none;
+            min-height: 100vh;
+            background: #f8f5f2;
+        }
+    
+        .main-page.active {
+            display: flex;
+        }
+    
+        /* 侧边栏 */
+        .sidebar {
+            width: 280px;
+            background: #f8f5f2;
+            color: #222525;
+            padding: 30px 20px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .user-info {
+            text-align: center;
+            padding-bottom: 30px;
+            border-bottom: 1px solid rgba(35,35,35,0.1);
+        }
+
+        .user-info h3 {
+            margin-top: 10px;
+            font-size: 20px;
+            color: #232323;
+        }
+
+        .user-info p {
+            color: #222525;
+            margin-top: 5px;
+        }
+
+        .stats {
+            margin-top: 30px;
+        }
+
+        .stat-item {
+            background: rgba(35,35,35,0.05);
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 15px;
+        }
+
+        .stat-item h4 {
+            font-size: 14px;
+            color: #222525;
+            margin-bottom: 8px;
+        }
+
+        .stat-item .number {
+            font-size: 32px;
+            font-weight: bold;
+            color: #222525;
+        }
+
+        .logout-btn {
+            margin-top: auto;
+            background: #f8f5f2;
+            border: 2px solid #232323;
+            color: #232323;
+        }
+
+        .logout-btn:hover {
+            background: #e8e5e2;
+        }
+    
+        /* 内容区域 */
+        .content {
+            flex: 1;
+            padding: 40px;
+            background: #f8f5f2;
+            overflow-y: auto;
+        }
+    
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+            gap: 20px;
+        }
+    
+        .header h2 {
+            color: #232323;
+            font-size: 28px;
+        }
+    
+        /* 任务列表 */
+        .tasks-container {
+            background: #fffffe;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 2px 10px rgba(35,35,35,0.1);
+            border: 2px solid #232323;
+        }
+    
+        .task-filters {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+        
+        .page-size-selector {
+            margin-left: auto;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .page-size-selector select {
+            padding: 5px 10px;
+            border: 1px solid #232323;
+            border-radius: 4px;
+            background: #fffffe;
+            color: #232323;
+        }
+
+        .search-box {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            align-items: center;
+            width: 100%;
+            padding: 15px 0;
+            border-bottom: 1px solid #232323;
+            margin-bottom: 15px;
+        }
+
+        .search-box input,
+        .search-box select {
+            padding: 8px 12px;
+            border: 1px solid #232323;
+            border-radius: 4px;
+            font-size: 14px;
+            background: #fffffe;
+            color: #232323;
+            transition: all 0.3s;
+        }
+        
+        .search-box input:focus,
+        .search-box select:focus {
+            outline: none;
+            border-color: #078080;
+            box-shadow: 0 0 0 2px rgba(7,128,128,0.1);
+        }
+        
+        #deptFilter {
+            min-width: 150px;
+        }
+
+        .search-box button {
+            padding: 8px 16px;
+            background: #078080;
+            color: #232323;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        .search-box button:hover {
+            background: #067070;
+        }
+        
+        /* 分页样式 */
+        .pagination {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 1px solid #232323;
+        }
+        
+        .pagination-numbers {
+            display: flex;
+            gap: 5px;
+        }
+        
+        .pagination-btn {
+            padding: 8px 15px;
+            border: 1px solid #232323;
+            background: #fffffe;
+            color: #232323;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .pagination-btn:hover:not(:disabled) {
+            background: #078080;
+            color: #232323;
+            border-color: #078080;
+        }
+        
+        .pagination-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        
+        .page-number {
+            padding: 8px 12px;
+            border: 1px solid #232323;
+            background: #fffffe;
+            color: #232323;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .page-number:hover:not(.active) {
+            border-color: #078080;
+            color: #078080;
+        }
+        
+        .page-number.active {
+            background: #078080;
+            color: #232323;
+            border-color: #078080;
+        }
+        
+        .pagination-info {
+            margin-left: 20px;
+            color: #222525;
+            font-size: 14px;
+        }
+        
+        .pagination-ellipsis {
+            padding: 8px 12px;
+            color: #222525;
+        }
+    
+        .filter-btn {
+            padding: 8px 20px;
+            border: 2px solid #232323;
+            background: #fffffe;
+            color: #232323;
+            border-radius: 20px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 14px;
+        }
+    
+        .filter-btn.active {
+            background: #078080;
+            color: #232323;
+            border-color: #078080;
+        }
+    
+        .task-item {
+            background: #fffffe;
+            border-left: 4px solid #078080;
+            padding: 20px;
+            margin-bottom: 15px;
+            border-radius: 8px;
+            transition: all 0.3s;
+            border: 1px solid #232323;
+        }
+    
+        .task-item:hover {
+            transform: translateX(5px);
+            box-shadow: 0 4px 12px rgba(7,128,128,0.15);
+        }
+    
+        .task-item.completed {
+            opacity: 0.7;
+            border-left-color: #078080;
+        }
+    
+        .task-item.overdue {
+            border-left-color: #f45d48;
+            background: #fffffe;
+        }
+    
+        .task-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+    
+        .task-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: #232323;
+        }
+    
+        .task-actions {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+    
+        .task-actions button {
+            padding: 6px 12px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 13px;
+            transition: all 0.3s;
+        }
+
+        .btn-success {
+            background: #078080;
+            color: #232323;
+        }
+
+        .btn-success:hover {
+            background: #067070;
+        }
+
+        .btn-secondary {
+            background: #e8e5e2;
+            color: #232323;
+        }
+
+        .btn-secondary:hover {
+            background: #d8d5d2;
+        }
+
+        .btn-danger {
+            background: #f45d48;
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #e44d38;
+        }
+    
+        .task-info {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            color: #222525;
+            font-size: 14px;
+        }
+    
+        .task-info-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+    
+        .task-badge {
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 600;
+            border: 1px solid #232323;
+        }
+    
+        .badge-pending {
+            background: #e8e5e2;
+            color: #232323;
+        }
+    
+        .badge-completed {
+            background: #078080;
+            color: #232323;
+        }
+    
+        .badge-overdue {
+            background: #e8e5e2;
+            color: #f45d48;
+        }
+
+        .badge-urgent {
+            background: #078080;
+            color: #232323;
+        }
+    
+        /* 模态框 */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(35,35,35,0.5);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+    
+        .modal.active {
+            display: flex;
+        }
+    
+        .modal-content {
+            background: #fffffe;
+            border-radius: 15px;
+            padding: 40px;
+            max-width: 600px;
+            width: 90%;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: 0 10px 30px rgba(35,35,35,0.15);
+            border: 2px solid #232323;
+        }
+    
+        .modal-header {
+            font-size: 24px;
+            margin-bottom: 30px;
+            color: #232323;
+            font-weight: 700;
+        }
+    
+        .modal-footer {
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+            margin-top: 30px;
+        }
+    
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #222525;
+        }
+    
+        .empty-state svg {
+            width: 120px;
+            height: 120px;
+            margin-bottom: 20px;
+            opacity: 0.3;
+        }
+    
+        /* 响应式 */
+        @media (max-width: 768px) {
+            .main-page {
+                flex-direction: column;
+            }
+    
+            .sidebar {
+                width: 100%;
+            }
+    
+            .content {
+                padding: 20px;
+            }
+
+            .task-info {
+                grid-template-columns: 1fr;
+            }
+
+            .task-actions {
+                width: 100%;
+            }
+
+            .task-actions button {
+                flex: 1;
+            }
+
+            .search-box {
+                flex-direction: column;
+            }
+
+            .search-box input,
+            .search-box select {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- 登录页面 -->
+    <div class="login-page" id="loginPage">
+        <div class="container">
+            <div class="login-container">
+                <h1>📋 任务管理系统</h1>
+                <div class="login-form">
+                    <div class="form-group">
+                        <label>选择用户</label>
+                        <select id="usernameSelect">
+                            <option value="">正在加载用户列表...</option>
+                        </select>
+                    </div>
+                    <button class="btn" id="loginBtn" onclick="login()" disabled>登录</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 主界面 -->
+    <div class="main-page" id="mainPage">
+        <!-- 侧边栏 -->
+        <div class="sidebar">
+            <div class="user-info">
+                <h3 id="displayUsername">用户名</h3>
+                <p id="displayDepartment">部门</p>
+            </div>
+
+            <div class="stats">
+                <div class="stat-item">
+                    <h4>总任务</h4>
+                    <div class="number" id="statTotal">0</div>
+                </div>
+                <div class="stat-item">
+                    <h4>已完成</h4>
+                    <div class="number" style="color: #078080;" id="statCompleted">0</div>
+                </div>
+                <div class="stat-item">
+                    <h4>进行中</h4>
+                    <div class="number" id="statPending">0</div>
+                </div>
+                <div class="stat-item">
+                    <h4>已逾期</h4>
+                    <div class="number" style="color: #f45d48;" id="statOverdue">0</div>
+                </div>
+            </div>
+
+            <button class="btn logout-btn" onclick="logout()">退出登录</button>
+        </div>
+
+        <!-- 内容区域 -->
+        <div class="content">
+            <div class="header">
+                <h2>任务列表</h2>
+                <button class="btn" onclick="showAddTaskModal()">+ 添加任务</button>
+            </div>
+
+            <div class="tasks-container">
+                <div class="task-filters">
+                    <button class="filter-btn active" onclick="filterTasks('all')">全部</button>
+                    <button class="filter-btn" onclick="filterTasks('pending')">进行中</button>
+                    <button class="filter-btn" onclick="filterTasks('completed')">已完成</button>
+                    <button class="filter-btn" onclick="filterTasks('overdue')">已逾期</button>
+                    <div class="page-size-selector">
+                        <label for="pageSize">每页显示:</label>
+                        <select id="pageSize" onchange="changePageSize(this.value)">
+                            <option value="5" selected>5</option>
+                            <option value="10">10</option>
+                            <option value="20">20</option>
+                            <option value="50">50</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- 搜索和查询区域 -->
+                <div class="search-box">
+                    <input type="text" id="taskNameSearch" placeholder="按任务名字搜索..." onkeyup="delayedSearch()">
+                    <select id="deptFilter" onchange="applyFilters()">
+                        <option value="">所有指派部门</option>
+                    </select>
+                    <select id="sortSelect" onchange="applyFilters()">
+                        <option value="default">默认排序</option>
+                        <option value="completed-asc">按完成期限（早到晚）</option>
+                        <option value="completed-desc">按完成期限（晚到早）</option>
+                    </select>
+                    <button onclick="clearFilters()">清除筛选</button>
+                </div>
+
+                <div id="tasksList"></div>
+                
+                <div id="pagination" class="pagination">
+                    <button class="pagination-btn" id="prevPage" onclick="goToPrevPage()">上一页</button>
+                    <div class="pagination-numbers" id="paginationNumbers"></div>
+                    <button class="pagination-btn" id="nextPage" onclick="goToNextPage()">下一页</button>
+                    <div class="pagination-info" id="paginationInfo"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 添加/编辑任务模态框 -->
+    <div class="modal" id="taskModal">
+        <div class="modal-content">
+            <div class="modal-header" id="modalTitle">添加任务</div>
+            <form id="taskForm" onsubmit="return false;">
+                <div class="form-group">
+                    <label>任务名称 *</label>
+                    <input type="text" id="taskName" required>
+                </div>
+                <div class="form-group">
+                    <label>指派部门 *</label>
+                    <select id="taskDept" required>
+                        <option value="">正在加载部门...</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>处理人 *</label>
+                    <input type="text" id="taskHandler" required>
+                </div>
+                <div class="form-group">
+                    <label>完成期限 *</label>
+                    <input type="date" id="taskDueDate" required>
+                </div>
+                <div class="form-group">
+                    <label>任务要求</label>
+                    <input type="text" id="taskRequirements">
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" onclick="closeModal()">取消</button>
+                    <button type="button" class="btn btn-success" onclick="saveTask()">保存</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <script>
+        const API_BASE = 'http://localhost:5000/api';
+        let currentUser = null;
+        let currentDepartment = null;
+        let allTasks = [];
+        let currentFilter = 'all';
+        let editingTaskId = null;
+        let currentPage = 1;
+        let pageSize = 5;
+        let paginatedTasks = [];
+        let searchTimeout = null;
+        let departments = [];
+        
+        // 检查API服务是否可达
+        async function checkApiService() {
+            try {
+                const controller = new AbortController();
+                const timeoutId = setTimeout(() => controller.abort(), 2000); // 2秒超时
+                
+                await fetch(`${API_BASE}/health`, {
+                    signal: controller.signal,
+                    method: 'GET'
+                });
+                
+                clearTimeout(timeoutId);
+                return true;
+            } catch (error) {
+                return false;
+            }
+        }
+        
+        // 显示API错误提示
+        function showApiError() {
+            const errorMessage = 'API服务连接失败，可能原因：\n1. 后端服务未启动\n2. 360等安全软件阻止了连接\n\n请尝试：\n- 确保已运行"启动服务.bat"\n- 临时关闭360等安全软件\n- 检查防火墙设置';
+            
+            // 显示错误提示
+            alert(errorMessage);
+            console.warn('API连接失败，请检查服务状态或安全软件设置');
+        }
+    
+        // 页面加载时先检查API服务，再加载用户列表
+        window.addEventListener('DOMContentLoaded', async function() {
+            const isServiceAvailable = await checkApiService();
+            if (!isServiceAvailable) {
+                showApiError();
+            }
+            loadUsers();
+        });
+
+        // 加载用户列表
+        async function loadUsers() {
+            try {
+                const response = await fetch(`${API_BASE}/users`);
+                const users = await response.json();
+                
+                const select = document.getElementById('usernameSelect');
+                select.innerHTML = '<option value="">请选择用户...</option>';
+                
+                users.forEach(user => {
+                    const option = document.createElement('option');
+                    option.value = user.username;
+                    option.textContent = `${user.username} - ${user.department}`;
+                    select.appendChild(option);
+                });
+
+                // 启用登录按钮
+                select.addEventListener('change', function() {
+                    document.getElementById('loginBtn').disabled = !this.value;
+                });
+            } catch (error) {
+                console.error('加载用户列表失败:', error);
+                const select = document.getElementById('usernameSelect');
+                select.innerHTML = '<option value="">加载失败，请刷新页面</option>';
+            }
+        }
+
+        // 登录
+        async function login() {
+            const username = document.getElementById('usernameSelect').value;
+            if (!username) {
+                alert('请选择用户');
+                return;
+            }
+    
+            try {
+                const isServiceAvailable = await checkApiService();
+                if (!isServiceAvailable) {
+                    showApiError();
+                    return;
+                }
+                
+                const response = await fetch(`${API_BASE}/login`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username })
+                });
+    
+                const data = await response.json();
+                if (data.success) {
+                    currentUser = data.username;
+                    currentDepartment = data.department;
+                    
+                    document.getElementById('displayUsername').textContent = currentUser;
+                    document.getElementById('displayDepartment').textContent = currentDepartment;
+                    
+                    document.getElementById('loginPage').classList.add('hidden');
+                    document.getElementById('mainPage').classList.add('active');
+                    
+                    await loadTasks();
+                    await loadStats();
+                    await loadDepartmentsFilter();
+                } else {
+                    alert(data.message || '登录失败');
+                }
+            } catch (error) {
+                console.error('登录错误:', error);
+                showApiError();
+            }
+        }
+    
+        // 退出登录
+        function logout() {
+            currentUser = null;
+            currentDepartment = null;
+            allTasks = [];
+            document.getElementById('loginPage').classList.remove('hidden');
+            document.getElementById('mainPage').classList.remove('active');
+            document.getElementById('usernameSelect').value = '';
+            document.getElementById('loginBtn').disabled = true;
+        }
+    
+        // 生成模拟任务数据
+        function generateMockTasks(count) {
+            const departments = ['办公室', '行政部', '安保', '法制', '政策', '监察', '联委'];
+            const handlers = ['张三', '李四', '王五', '赵六', '孙七', '周八'];
+            const mockTasks = [];
+            
+            for (let i = 1; i <= count; i++) {
+                const today = new Date();
+                const dueDate = new Date(today.getTime() + (Math.random() * 30 - 15) * 24 * 60 * 60 * 1000);
+                const completed = Math.random() > 0.7;
+                const completedDate = completed ? new Date(today.getTime() - Math.random() * 10 * 24 * 60 * 60 * 1000) : null;
+                
+                mockTasks.push({
+                    id: i.toString(),
+                    taskName: `任务 ${i} - ${['系统更新', '数据统计', '文件整理', '会议准备', '员工培训'][Math.floor(Math.random() * 5)]}`,
+                    dept: departments[Math.floor(Math.random() * departments.length)],
+                    handler: handlers[Math.floor(Math.random() * handlers.length)],
+                    issueDate: new Date(today.getTime() - Math.random() * 15 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+                    dueDate: dueDate.toISOString().split('T')[0],
+                    completed: completed,
+                    completedDate: completedDate ? completedDate.toISOString().split('T')[0] : null,
+                    requirements: Math.random() > 0.5 ? `这是任务 ${i} 的具体要求和说明。` : ''
+                });
+            }
+            
+            return mockTasks;
+        }
+
+        // 加载任务列表
+        async function loadTasks() {
+            try {
+                const isServiceAvailable = await checkApiService();
+                if (!isServiceAvailable) {
+                    // 服务不可用时的处理
+                    console.warn('API服务不可用，使用模拟数据');
+                    // 寨坝分局在服务不可用时不生成模拟数据
+                    if (!currentDepartment.includes('寨坝')) {
+                        allTasks = generateMockTasks(30);
+                        alert('注意：API服务连接失败，显示模拟数据。请检查360等安全软件设置。');
+                    } else {
+                        allTasks = [];
+                        showApiError();
+                    }
+                    renderTasks();
+                    return;
+                }
+                
+                const response = await fetch(`${API_BASE}/tasks?department=${encodeURIComponent(currentDepartment)}`);
+                allTasks = await response.json();
+                
+                // 寨坝分局不生成模拟数据
+                if (allTasks.length < 15 && !currentDepartment.includes('寨坝')) {
+                    const mockCount = 30 - allTasks.length;
+                    const mockTasks = generateMockTasks(mockCount);
+                    allTasks = [...allTasks, ...mockTasks];
+                }
+                
+                renderTasks();
+            } catch (error) {
+                console.error('加载任务失败:', error);
+                // 寨坝分局在出错时也不生成模拟数据
+                if (!currentDepartment.includes('寨坝')) {
+                    allTasks = generateMockTasks(30);
+                    alert('注意：数据加载失败，显示模拟数据。可能是360等安全软件阻止了连接。');
+                } else {
+                    allTasks = [];
+                    showApiError();
+                }
+                renderTasks();
+            }
+        }
+    
+        // 加载统计数据
+        async function loadStats() {
+            try {
+                const isServiceAvailable = await checkApiService();
+                if (!isServiceAvailable) {
+                    console.warn('API服务不可用，统计数据无法加载');
+                    return;
+                }
+                
+                const response = await fetch(`${API_BASE}/stats/${encodeURIComponent(currentDepartment)}`);
+                const stats = await response.json();
+                
+                document.getElementById('statTotal').textContent = stats.total;
+                document.getElementById('statCompleted').textContent = stats.completed;
+                document.getElementById('statPending').textContent = stats.pending;
+                document.getElementById('statOverdue').textContent = stats.overdue;
+            } catch (error) {
+                console.error('加载统计失败:', error);
+                // 为寨坝分局提供空统计数据
+                if (currentDepartment.includes('寨坝')) {
+                    document.getElementById('statTotal').textContent = '0';
+                    document.getElementById('statCompleted').textContent = '0';
+                    document.getElementById('statPending').textContent = '0';
+                    document.getElementById('statOverdue').textContent = '0';
+                }
+            }
+        }
+
+        // 加载部门筛选列表
+        async function loadDepartmentsFilter() {
+            try {
+                const isServiceAvailable = await checkApiService();
+                if (!isServiceAvailable) {
+                    console.warn('API服务不可用，部门列表无法加载');
+                    return;
+                }
+                
+                const response = await fetch(`${API_BASE}/departments`);
+                departments = await response.json();
+                
+                const select = document.getElementById('deptFilter');
+                select.innerHTML = '<option value="">所有指派部门</option>';
+                
+                departments.forEach(dept => {
+                    const option = document.createElement('option');
+                    option.value = dept;
+                    option.textContent = dept;
+                    select.appendChild(option);
+                });
+            } catch (error) {
+                console.error('加载部门列表失败:', error);
+            }
+        }
+    
+        // 筛选任务
+        function filterTasks(filter) {
+            currentFilter = filter;
+            currentPage = 1;
+            
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            event.target.classList.add('active');
+            
+            renderTasks();
+        }
+
+        // 延迟搜索（避免频繁查询）
+        function delayedSearch() {
+            clearTimeout(searchTimeout);
+            searchTimeout = setTimeout(() => {
+                currentPage = 1;
+                renderTasks();
+            }, 300);
+        }
+
+        // 应用所有筛选条件
+        function applyFilters() {
+            currentPage = 1;
+            currentFilter = 'all';
+            
+            // 更新按钮状态
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            document.querySelector('.filter-btn').classList.add('active');
+            
+            renderTasks();
+        }
+
+        // 清除所有筛选
+        function clearFilters() {
+            document.getElementById('taskNameSearch').value = '';
+            document.getElementById('deptFilter').value = '';
+            document.getElementById('sortSelect').value = 'default';
+            currentFilter = 'all';
+            currentPage = 1;
+            
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            document.querySelector('.filter-btn').classList.add('active');
+            
+            renderTasks();
+        }
+    
+        // 渲染任务列表
+        function renderTasks() {
+            const container = document.getElementById('tasksList');
+            let filteredTasks = allTasks;
+
+            // 应用状态筛选
+            if (currentFilter === 'completed') {
+                filteredTasks = filteredTasks.filter(t => t.completed);
+            } else if (currentFilter === 'pending') {
+                filteredTasks = filteredTasks.filter(t => !t.completed && new Date(t.dueDate) >= new Date());
+            } else if (currentFilter === 'overdue') {
+                filteredTasks = filteredTasks.filter(t => !t.completed && new Date(t.dueDate) < new Date());
+            }
+
+            // 应用任务名字模糊查询
+            const searchText = document.getElementById('taskNameSearch').value.trim().toLowerCase();
+            if (searchText) {
+                filteredTasks = filteredTasks.filter(t => t.taskName.toLowerCase().includes(searchText));
+            }
+
+            // 应用指派部门筛选
+            const deptFilter = document.getElementById('deptFilter').value;
+            if (deptFilter) {
+                filteredTasks = filteredTasks.filter(t => t.dept === deptFilter);
+            }
+
+            // 应用排序
+            const sortType = document.getElementById('sortSelect').value;
+            if (sortType === 'completed-asc') {
+                filteredTasks.sort((a, b) => {
+                    const dateA = new Date(a.dueDate);
+                    const dateB = new Date(b.dueDate);
+                    return dateA - dateB;
+                });
+            } else if (sortType === 'completed-desc') {
+                filteredTasks.sort((a, b) => {
+                    const dateA = new Date(a.dueDate);
+                    const dateB = new Date(b.dueDate);
+                    return dateB - dateA;
+                });
+            }
+
+            if (filteredTasks.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path>
+                        </svg>
+                        <h3>暂无任务</h3>
+                        <p>点击上方"添加任务"按钮创建新任务</p>
+                    </div>
+                `;
+                const pagination = document.getElementById('pagination');
+                if (pagination) {
+                    pagination.innerHTML = '';
+                }
+                return;
+            }
+
+            // 执行分页
+            paginateTasks(filteredTasks);
+
+            // 渲染当前页的任务
+            container.innerHTML = paginatedTasks.map(task => {
+                const today = new Date();
+                today.setHours(0, 0, 0, 0);
+                const dueDate = new Date(task.dueDate);
+                dueDate.setHours(0, 0, 0, 0);
+                
+                let isOverdue = false;
+                let isUrgent = false;
+                
+                if (!task.completed) {
+                    if (dueDate < today) {
+                        isOverdue = true;
+                    } else if (dueDate.getTime() === today.getTime()) {
+                        isUrgent = true;
+                    }
+                }
+                
+                const statusClass = task.completed ? 'completed' : (isOverdue ? 'overdue' : '');
+                let statusBadge = '';
+                if (task.completed) {
+                    statusBadge = '<span class="task-badge badge-completed">已完成</span>';
+                } else if (isOverdue) {
+                    statusBadge = '<span class="task-badge badge-overdue">已逾期</span>';
+                } else if (isUrgent) {
+                    statusBadge = '<span class="task-badge badge-urgent">临期</span>';
+                } else {
+                    statusBadge = '<span class="task-badge badge-pending">进行中</span>';
+                }
+    
+                return `
+                    <div class="task-item ${statusClass}">
+                        <div class="task-header">
+                            <div class="task-title">${task.taskName}</div>
+                            <div class="task-actions">
+                                <button class="btn-success" onclick="toggleTask('${task.id}')">
+                                    ${task.completed ? '标记未完成' : '标记完成'}
+                                </button>
+                                <button class="btn btn-secondary" onclick="editTask('${task.id}')">编辑</button>
+                                <button class="btn-danger" onclick="deleteTask('${task.id}')">删除</button>
+                            </div>
+                        </div>
+                        <div class="task-info">
+                            <div class="task-info-item">
+                                <strong>状态:</strong> ${statusBadge}
+                            </div>
+                            <div class="task-info-item">
+                                <strong>指派部门:</strong> ${task.dept}
+                            </div>
+                            <div class="task-info-item">
+                                <strong>处理人:</strong> ${task.handler}
+                            </div>
+                            <div class="task-info-item">
+                                <strong>下发日期:</strong> ${task.issueDate}
+                            </div>
+                            <div class="task-info-item">
+                                <strong>完成期限:</strong> ${task.dueDate}
+                            </div>
+                            ${task.completedDate ? `
+                            <div class="task-info-item">
+                                <strong>完成日期:</strong> ${task.completedDate}
+                            </div>
+                            ` : ''}
+                            ${task.requirements ? `
+                            <div class="task-info-item" style="grid-column: 1 / -1;">
+                                <strong>任务要求:</strong> ${task.requirements}
+                            </div>
+                            ` : ''}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // 任务分页处理
+        function paginateTasks(filteredTasks) {
+            const totalItems = filteredTasks.length;
+            const totalPages = Math.ceil(totalItems / pageSize);
+            
+            // 确保当前页不超出总页数
+            if (currentPage > totalPages && totalPages > 0) {
+                currentPage = totalPages;
+            }
+            
+            const startIndex = (currentPage - 1) * pageSize;
+            const endIndex = Math.min(startIndex + pageSize, totalItems);
+            
+            // 获取当前页的任务
+            paginatedTasks = filteredTasks.slice(startIndex, endIndex);
+            
+            // 渲染分页控件
+            renderPagination(totalItems, totalPages);
+        }
+
+        // 渲染分页控件
+        function renderPagination(totalItems, totalPages) {
+            const paginationNumbers = document.getElementById('paginationNumbers');
+            const paginationInfo = document.getElementById('paginationInfo');
+            const prevBtn = document.getElementById('prevPage');
+            const nextBtn = document.getElementById('nextPage');
+            
+            // 检查元素是否存在
+            if (!paginationNumbers || !paginationInfo || !prevBtn || !nextBtn) {
+                return;
+            }
+            
+            // 更新上一页/下一页按钮状态
+            prevBtn.disabled = currentPage === 1;
+            nextBtn.disabled = currentPage === totalPages;
+            
+            // 清空现有页码
+            paginationNumbers.innerHTML = '';
+            
+            // 显示分页信息
+            const startItem = totalItems > 0 ? (currentPage - 1) * pageSize + 1 : 0;
+            const endItem = Math.min(currentPage * pageSize, totalItems);
+            paginationInfo.textContent = `显示 ${startItem} - ${endItem} 条，共 ${totalItems} 条`;
+            
+            // 计算需要显示的页码范围（最多显示10个页码）
+            let startPage = Math.max(1, currentPage - 4);
+            let endPage = Math.min(totalPages, startPage + 9);
+            
+            // 调整起始页码，确保显示10个页码（如果总数足够）
+            if (endPage - startPage < 9 && startPage > 1) {
+                startPage = Math.max(1, endPage - 9);
+            }
+            
+            // 添加首页按钮
+            if (startPage > 1) {
+                addPageNumberButton(1);
+                if (startPage > 2) {
+                    addEllipsis();
+                }
+            }
+            
+            // 添加中间页码
+            for (let i = startPage; i <= endPage; i++) {
+                addPageNumberButton(i);
+            }
+            
+            // 添加尾页按钮
+            if (endPage < totalPages) {
+                if (endPage < totalPages - 1) {
+                    addEllipsis();
+                }
+                addPageNumberButton(totalPages);
+            }
+        }
+        
+        // 添加页码按钮
+        function addPageNumberButton(pageNum) {
+            const paginationNumbers = document.getElementById('paginationNumbers');
+            const button = document.createElement('button');
+            button.className = `page-number ${currentPage === pageNum ? 'active' : ''}`;
+            button.textContent = pageNum;
+            button.onclick = () => goToPage(pageNum);
+            paginationNumbers.appendChild(button);
+        }
+        
+        // 添加省略号
+        function addEllipsis() {
+            const paginationNumbers = document.getElementById('paginationNumbers');
+            const ellipsis = document.createElement('span');
+            ellipsis.className = 'pagination-ellipsis';
+            ellipsis.textContent = '...';
+            paginationNumbers.appendChild(ellipsis);
+        }
+        
+        // 跳转到指定页码
+        function goToPage(pageNum) {
+            if (pageNum !== currentPage) {
+                currentPage = pageNum;
+                renderTasks();
+            }
+        }
+        
+        // 上一页
+        function goToPrevPage() {
+            if (currentPage > 1) {
+                currentPage--;
+                renderTasks();
+            }
+        }
+        
+        // 下一页
+        function goToNextPage() {
+            // 重新计算总页数
+            let filteredTasks = allTasks;
+            if (currentFilter === 'completed') {
+                filteredTasks = filteredTasks.filter(t => t.completed);
+            } else if (currentFilter === 'pending') {
+                filteredTasks = filteredTasks.filter(t => !t.completed && new Date(t.dueDate) >= new Date());
+            } else if (currentFilter === 'overdue') {
+                filteredTasks = filteredTasks.filter(t => !t.completed && new Date(t.dueDate) < new Date());
+            }
+            const totalPages = Math.ceil(filteredTasks.length / pageSize);
+            if (currentPage < totalPages) {
+                currentPage++;
+                renderTasks();
+            }
+        }
+        
+        // 改变每页显示数量
+        function changePageSize(newSize) {
+            pageSize = parseInt(newSize);
+            currentPage = 1; // 重置为第一页
+            renderTasks();
+        }
+    
+        // 显示添加任务模态框
+        function showAddTaskModal() {
+            editingTaskId = null;
+            document.getElementById('modalTitle').textContent = '添加任务';
+            document.getElementById('taskForm').reset();
+            loadDepartmentsModal();
+            document.getElementById('taskModal').classList.add('active');
+        }
+    
+        // 编辑任务
+        function editTask(id) {
+            const task = allTasks.find(t => t.id === id);
+            if (!task) return;
+    
+            editingTaskId = id;
+            document.getElementById('modalTitle').textContent = '编辑任务';
+            
+            loadDepartmentsModal().then(() => {
+                document.getElementById('taskName').value = task.taskName;
+                document.getElementById('taskDept').value = task.dept;
+                document.getElementById('taskHandler').value = task.handler;
+                document.getElementById('taskDueDate').value = task.dueDate;
+                document.getElementById('taskRequirements').value = task.requirements || '';
+            });
+            
+            document.getElementById('taskModal').classList.add('active');
+        }
+    
+        // 保存任务
+        async function saveTask() {
+            const taskName = document.getElementById('taskName').value.trim();
+            const dept = document.getElementById('taskDept').value;
+            const handler = document.getElementById('taskHandler').value.trim();
+            const dueDate = document.getElementById('taskDueDate').value;
+            const requirements = document.getElementById('taskRequirements').value.trim();
+    
+            if (!taskName || !dept || !handler || !dueDate) {
+                alert('请填写所有必填字段');
+                return;
+            }
+    
+            const taskData = {
+                department: currentDepartment,
+                dept,
+                taskName,
+                handler,
+                dueDate,
+                requirements
+            };
+    
+            try {
+                let response;
+                if (editingTaskId) {
+                    response = await fetch(`${API_BASE}/tasks/${editingTaskId}`, {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(taskData)
+                    });
+                } else {
+                    response = await fetch(`${API_BASE}/tasks`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(taskData)
+                    });
+                }
+    
+                const result = await response.json();
+                if (result.success) {
+                    closeModal();
+                    await loadTasks();
+                    await loadStats();
+                    alert(editingTaskId ? '任务更新成功' : '任务创建成功');
+                }
+            } catch (error) {
+                console.error('保存任务失败:', error);
+                alert('保存失败');
+            }
+        }
+    
+        // 切换任务完成状态
+        async function toggleTask(id) {
+            try {
+                const response = await fetch(`${API_BASE}/tasks/${id}/toggle`, {
+                    method: 'PATCH'
+                });
+                const result = await response.json();
+                if (result.success) {
+                    await loadTasks();
+                    await loadStats();
+                }
+            } catch (error) {
+                console.error('切换状态失败:', error);
+                alert('操作失败');
+            }
+        }
+    
+        // 删除任务
+        async function deleteTask(id) {
+            if (!confirm('确定要删除这个任务吗？')) return;
+    
+            try {
+                const response = await fetch(`${API_BASE}/tasks/${id}`, {
+                    method: 'DELETE'
+                });
+                const result = await response.json();
+                if (result.success) {
+                    await loadTasks();
+                    await loadStats();
+                    alert('任务删除成功');
+                }
+            } catch (error) {
+                console.error('删除任务失败:', error);
+                alert('删除失败');
+            }
+        }
+    
+        // 关闭模态框
+        function closeModal() {
+            document.getElementById('taskModal').classList.remove('active');
+            document.getElementById('taskForm').reset();
+            editingTaskId = null;
+        }
+    
+        // 加载部门列表（用于模态框）
+        async function loadDepartmentsModal() {
+            try {
+                const response = await fetch(`${API_BASE}/departments`);
+                const depts = await response.json();
+                
+                const select = document.getElementById('taskDept');
+                select.innerHTML = '<option value="">请选择...</option>';
+                
+                depts.forEach(dept => {
+                    const option = document.createElement('option');
+                    option.value = dept;
+                    option.textContent = dept;
+                    select.appendChild(option);
+                });
+            } catch (error) {
+                console.error('加载部门列表失败:', error);
+                document.getElementById('taskDept').innerHTML = '<option value="">加载失败</option>';
+            }
+        }
+    
+        // 设置默认日期为今天
+        document.getElementById('taskDueDate').min = new Date().toISOString().split('T')[0];
+    </script>
+</body>
+</html>
